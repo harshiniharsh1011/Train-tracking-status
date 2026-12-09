@@ -141,20 +141,20 @@
       "get": {
         "tags": ["Trains"],
         "summary": "Find suburban trains on a supported corridor",
-        "description": "Returns only Chennai suburban EMU/MRTS services for a supported local corridor. All returned train objects have type `Suburban`. Other routes return HTTP 400.",
+        "description": "Searches between stations in the Chennai suburban service area and returns only matching EMU/MRTS services. All returned train objects have type `Suburban`. Stations outside the local area return HTTP 400.",
         "parameters": [
           {
             "name": "from",
             "in": "query",
             "required": true,
-            "description": "Supported Chennai suburban origin station code",
+            "description": "Chennai suburban-area origin station code",
             "schema": { "type": "string", "example": "MSB" }
           },
           {
             "name": "to",
             "in": "query",
             "required": true,
-            "description": "Supported Chennai suburban destination station code",
+            "description": "Chennai suburban-area destination station code",
             "schema": { "type": "string", "example": "CGL" }
           }
         ],
@@ -181,7 +181,7 @@
               }
             }
           },
-          "400": { "description": "Missing query parameter or route is outside supported Chennai suburban corridors" }
+          "400": { "description": "Missing query parameter or a station is outside the Chennai suburban service area" }
         }
       }
     },

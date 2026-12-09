@@ -10,7 +10,7 @@ A **Node.js + Express** web application and REST API focused exclusively on Chen
 
 - **Live Suburban Tracking:** Track supported 4- or 5-digit Chennai suburban train numbers to see running status, delay, next stop, and a station-by-station timeline.
 - **Interactive 3D/2D Map:** Powered by open-source **MapLibre GL JS** and **OpenFreeMap** tiles (no API key required). Displays completed vs. upcoming track segments, station labels, and a custom canvas train marker anchored at the exact reported live position that smoothly glides along the route on updates.
-- **Supported Local Routes:** Search Chennai Beach–Chengalpattu, Chennai Central/Egmore–Arakkonam/Tiruttani, and Chennai Beach–Velachery (MRTS) services. Results are filtered to `Suburban` trains only.
+- **Supported Local Routes:** Search between Chennai suburban-area stations, including Chennai Beach–Chengalpattu, Central/Egmore–Arakkonam/Tiruttani, and Beach–Velachery (MRTS). Results include `Suburban` trains only.
 - **Chennai Station Search:** Autocomplete is limited to stations in the supported local service area.
 - **Search History:** In-memory session history with automatic deduplication, one-click replay, and clear-all support.
 - **Live Network Monitor:** Real-time active users, total searches, background worker ticks, trending trains, and recent activity streamed over **Server-Sent Events (`/api/stream`)**.
@@ -78,13 +78,13 @@ When deployed, append `/api-docs` to the app's base URL to open Swagger UI, or `
 
 ### Using the Web UI
 1. **Live Tab:** Enter a supported suburban train number (for example, `40509`) or choose a local service chip. Filter stops by `All`, `Passed`, or `Upcoming`, toggle **Auto 30s** refresh, or use the map buttons.
-2. **Routes Tab:** Search supported local corridors such as `MSB` → `CGL`, `MAS` → `TRT`, `MS` → `AJJ`, or `MSB` → `VLCY`. Click a result to track it live.
+2. **Routes Tab:** Search between local stations such as `MSB` → `CGL`, `MAS` → `TRT`, `MS` → `AJJ`, or `MAS` → `VLCY`. Click a result to track it live.
 3. **History Tab:** View recent searches and click any entry to re-run it, or click **Clear all**.
 4. **Monitor Tab:** View real-time connected users, worker ticks, trending trains, and recent activity.
 
 ### Using the HTTP APIs in Your Own App
 
-The APIs are restricted to Chennai suburban services. Unsupported national or non-Chennai train numbers are rejected, and `/api/between` accepts only supported local corridors. Use station codes `MSB` (Chennai Beach), `CGL` (Chengalpattu), `MAS`/`MASS` (Chennai Central), `MS` (Egmore), `AJJ` (Arakkonam), `TRT` (Tiruttani), and `VLCY` (Velachery). Matching trains are returned with `type: "Suburban"`.
+The APIs are restricted to Chennai suburban services. Unsupported national or non-Chennai train numbers are rejected, and `/api/between` accepts station pairs within the Chennai suburban service area. Use station codes such as `MSB` (Chennai Beach), `CGL` (Chengalpattu), `MAS`/`MASS` (Chennai Central), `MS` (Egmore), `AJJ` (Arakkonam), `TRT` (Tiruttani), and `VLCY` (Velachery). Matching trains are returned with `type: "Suburban"`.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|

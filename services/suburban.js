@@ -7,36 +7,36 @@ export const CHENNAI_SUBURBAN_ROUTES = [
   { from: "MSB", to: "VLCY", name: "Chennai Beach–Velachery (MRTS)" },
 ];
 
-const ROUTE_VARIANTS = [
-  ["MSB", "TBM"],
-  ["MSB", "CJ"],
-  ["MSB", "AJJ"],
-  ["MSB", "STMM"],
+const CHENNAI_LOCAL_STATION_CODES = [
+  "MSB",
+  "CGL",
+  "MAS",
+  "MASS",
+  "MS",
+  "AJJ",
+  "TRT",
+  "VLCY",
+  "TBM",
+  "CJ",
+  "STMM",
+  "AVD",
+  "TMLP",
 ];
 const normalizeCode = (code) => {
   const normalized = String(code || "").trim().toUpperCase();
   return normalized === "MAS" ? "MASS" : normalized;
 };
-const routeKey = (from, to) => [normalizeCode(from), normalizeCode(to)].sort().join("-");
-const supportedRouteKeys = new Set([
-  ...CHENNAI_SUBURBAN_ROUTES.map(({ from, to }) => routeKey(from, to)),
-  ...ROUTE_VARIANTS.map(([from, to]) => routeKey(from, to)),
-]);
 
-export const CHENNAI_SUBURBAN_STATION_CODES = new Set([
-  ...CHENNAI_SUBURBAN_ROUTES.flatMap(({ from, to }) => [from, to]),
-  ...ROUTE_VARIANTS.flat(),
-  "MASS",
-]);
+export const CHENNAI_SUBURBAN_STATION_CODES = new Set(CHENNAI_LOCAL_STATION_CODES);
 
 export function isChennaiSuburbanRoute(from, to) {
-  return supportedRouteKeys.has(routeKey(from, to));
+  const a = normalizeCode(from);
+  const b = normalizeCode(to);
+  return a !== b && CHENNAI_SUBURBAN_STATION_CODES.has(a) && CHENNAI_SUBURBAN_STATION_CODES.has(b);
 }
 
 export function isSupportedChennaiSuburbanSearch(from, to) {
-  return CHENNAI_SUBURBAN_ROUTES.some(
-    (route) => routeKey(route.from, route.to) === routeKey(from, to)
-  );
+  return isChennaiSuburbanRoute(from, to);
 }
 
 export function normalizeChennaiSuburbanType(rawType, from, to) {

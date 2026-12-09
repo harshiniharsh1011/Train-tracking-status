@@ -136,7 +136,7 @@ export async function getTrainsBetween(from, to) {
   const f = String(from).trim().toUpperCase();
   const t = String(to).trim().toUpperCase();
   if (!isSupportedChennaiSuburbanSearch(f, t)) {
-    const err = new Error("Search is limited to supported Chennai suburban routes");
+    const err = new Error("Search is limited to Chennai suburban-area stations");
     err.code = "INVALID_ROUTE";
     throw err;
   }

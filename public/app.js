@@ -10,7 +10,7 @@ const enc = encodeURIComponent;
 
 const PANEL_META = {
   live: { title: "Chennai Suburban Status", sub: "Live local EMU and MRTS running status" },
-  between: { title: "Chennai Suburban Routes", sub: "Search supported local service corridors" },
+  between: { title: "Chennai Suburban Routes", sub: "Search local station pairs" },
   history: { title: "Search History", sub: "Re-open recent train and route lookups" },
   activity: { title: "Network Monitor", sub: "Live connected users & background worker" },
 };

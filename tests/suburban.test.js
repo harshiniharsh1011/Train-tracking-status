@@ -30,6 +30,7 @@ test("Chennai suburban routes include the requested EMU and MRTS corridors", () 
   );
   assert.equal(normalizeChennaiSuburbanType("SUBURBAN", "MSB", "VLCY"), "Suburban");
   assert.equal(normalizeChennaiSuburbanType("SUBURBAN", "TRT", "MASS"), "Suburban");
+  assert.equal(normalizeChennaiSuburbanType("SUBURBAN", "AVD", "VLCY"), "Suburban");
 });
 
 test("train lookup rejects national trains", async (t) => {
@@ -52,8 +53,8 @@ test("train lookup rejects national trains", async (t) => {
 
 test("route search returns only suburban trains and rejects unsupported corridors", async (t) => {
   const originalFetch = globalThis.fetch;
-  const suburban = trainChunk("99003", "MSB", "CGL", "SUBURBAN");
-  const national = trainChunk("99004", "MSB", "CGL", "MAIL_EXPRESS");
+  const suburban = trainChunk("99003", "AVD", "VLCY", "SUBURBAN");
+  const national = trainChunk("99004", "MAS", "VLCY", "MAIL_EXPRESS");
   globalThis.fetch = async () => ({
     ok: true,
     text: async () => `${suburban}${national}`,
@@ -62,7 +63,7 @@ test("route search returns only suburban trains and rejects unsupported corridor
     globalThis.fetch = originalFetch;
   });
 
-  const result = await getTrainsBetween("MSB", "CGL");
+  const result = await getTrainsBetween("MAS", "VLCY");
   assert.equal(result.count, 1);
   assert.equal(result.trains[0].number, "99003");
   assert.equal(result.trains[0].type, "Suburban");
@@ -71,5 +72,6 @@ test("route search returns only suburban trains and rejects unsupported corridor
 
 test("station autocomplete is limited to the Chennai suburban service area", () => {
   assert.ok(searchStations("MSB").some((station) => station.code === "MSB"));
+  assert.ok(searchStations("Avadi").some((station) => station.code === "AVD"));
   assert.deepEqual(searchStations("New Delhi"), []);
 });
