@@ -1,0 +1,221 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "RailPulse — Indian Railways Live Tracker API",
+    "version": "1.0.0",
+    "description": "REST and Server-Sent Events (SSE) APIs for tracking Indian Railways live running status, train schedules, trains between stations, station autocomplete, search history, and live worker telemetry."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Current server"
+    }
+  ],
+  "tags": [
+    { "name": "Trains", "description": "Live running status, train details, and between-station search" },
+    { "name": "Stations", "description": "Indian Railways station autocomplete and coordinates" },
+    { "name": "History", "description": "Recent search history" },
+    { "name": "System", "description": "Health, live worker telemetry, and SSE stream" }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Health check",
+        "description": "Returns server status, uptime, and live worker stats.",
+        "responses": {
+          "200": {
+            "description": "Server is healthy",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ok": true,
+                  "message": "Indian Railways live train status API is running",
+                  "time": "2026-12-09T13:45:00.000Z"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/live/{number}": {
+      "get": {
+        "tags": ["Trains"],
+        "summary": "Get live train running status",
+        "description": "Fetches live running status, exact reported live position (`livePosition`), delay, next stop, and station-by-station timeline with coordinates.",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "description": "4 or 5-digit Indian Railways train number",
+            "schema": { "type": "string", "example": "12951" }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Optional boarding station code (auto-detected if omitted)",
+            "schema": { "type": "string", "example": "MMCT" }
+          },
+          {
+            "name": "fresh",
+            "in": "query",
+            "required": false,
+            "description": "Set to `1` to bypass the 30-second cache",
+            "schema": { "type": "string", "enum": ["1"] }
+          },
+          {
+            "name": "silent",
+            "in": "query",
+            "required": false,
+            "description": "Set to `1` for background refreshes (skips history/activity logging)",
+            "schema": { "type": "string", "enum": ["1"] }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Live train status retrieved",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": true,
+                  "data": {
+                    "trainNumber": "12951",
+                    "trainName": "NDLS TEJAS RAJ",
+                    "type": "RAJDHANI",
+                    "delayStatus": "On time",
+                    "progressPercent": 25,
+                    "livePosition": {
+                      "lat": 20.1852,
+                      "lng": 72.8493,
+                      "label": "Departed from BORDI ROAD(BRRD)",
+                      "stopIndex": 2,
+                      "isIntermediate": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": { "description": "Live status not available for this train number" },
+          "502": { "description": "Upstream railway data fetch failed" }
+        }
+      }
+    },
+    "/api/train/{number}": {
+      "get": {
+        "tags": ["Trains"],
+        "summary": "Get train information",
+        "description": "Returns train name, origin/destination stations, timings, duration, running days, and train category.",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "example": "12951" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Train info retrieved" },
+          "404": { "description": "Train not found" }
+        }
+      }
+    },
+    "/api/between": {
+      "get": {
+        "tags": ["Trains"],
+        "summary": "Find direct trains between two stations",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Origin station code",
+            "schema": { "type": "string", "example": "NDLS" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Destination station code",
+            "schema": { "type": "string", "example": "HWH" }
+          }
+        ],
+        "responses": {
+          "200": { "description": "List of direct trains between stations" },
+          "400": { "description": "Missing `from` or `to` query parameter" }
+        }
+      }
+    },
+    "/api/stations": {
+      "get": {
+        "tags": ["Stations"],
+        "summary": "Search Indian Railways stations",
+        "description": "Autocomplete search by station code, name, or state.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Search query (code, station name, or state)",
+            "schema": { "type": "string", "example": "chennai" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "default": 12 }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Matching stations with lat/lng coordinates" }
+        }
+      }
+    },
+    "/api/history": {
+      "get": {
+        "tags": ["History"],
+        "summary": "List recent search history",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "default": 25 }
+          }
+        ],
+        "responses": {
+          "200": { "description": "Recent searches stored in memory" }
+        }
+      },
+      "delete": {
+        "tags": ["History"],
+        "summary": "Clear search history",
+        "responses": {
+          "200": { "description": "History cleared" }
+        }
+      }
+    },
+    "/api/stats": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Get live users and background worker stats",
+        "responses": {
+          "200": { "description": "Current active users, worker ticks, trending trains, and recent activity" }
+        }
+      }
+    },
+    "/api/stream": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Real-time SSE telemetry stream",
+        "description": "Server-Sent Events (`text/event-stream`) stream pushing live `stats` and `activity` events.",
+        "responses": {
+          "200": { "description": "Event stream opened" }
+        }
+      }
+    }
+  }
+}
