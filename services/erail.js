@@ -3,6 +3,10 @@
  * and station coordinate enrichment for 3D map tracking.
  */
 import { findStationCoords } from "./stations.js";
+import {
+  isSupportedChennaiSuburbanSearch,
+  normalizeChennaiSuburbanType,
+} from "./suburban.js";
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
@@ -52,6 +56,9 @@ function parseTrainChunks(raw) {
       const toCode = p[5] || "";
       const fromGeo = findStationCoords(fromCode) || findStationCoords(p[2]);
       const toGeo = findStationCoords(toCode) || findStationCoords(p[4]);
+      const type =
+        normalizeChennaiSuburbanType(p[32], fromCode, toCode) ||
+        parseTrainType(p[32], p[1] || "");
       return {
         number: p[0],
         name: p[1] || "",
@@ -71,7 +78,7 @@ function parseTrainChunks(raw) {
         arrival: (p[11] || "").replace(".", ":"),
         duration: (p[12] || "").replace(".", ":"),
         runsOn: decodeRunsOn(p[13] || ""),
-        type: parseTrainType(p[32], p[1] || ""),
+        type,
       };
     })
     .filter(Boolean);
@@ -114,9 +121,9 @@ export async function getTrainByNumber(trainNumber) {
   const url = `https://erail.in/rail/getTrains.aspx?TrainNo=${encodeURIComponent(trainNumber)}`;
   const raw = await fetchText(url);
   const trains = parseTrainChunks(raw);
-  const train = trains.find((t) => t.number === String(trainNumber)) || trains[0];
-  if (!train) {
-    const err = new Error(`No train found for number ${trainNumber}`);
+  const train = trains.find((t) => t.number === String(trainNumber));
+  if (!train || train.type !== "Suburban") {
+    const err = new Error(`Train ${trainNumber} is not a supported Chennai suburban train`);
     err.code = "NOT_FOUND";
     throw err;
   }
@@ -128,6 +135,12 @@ export async function getTrainByNumber(trainNumber) {
 export async function getTrainsBetween(from, to) {
   const f = String(from).trim().toUpperCase();
   const t = String(to).trim().toUpperCase();
+  if (!isSupportedChennaiSuburbanSearch(f, t)) {
+    const err = new Error("Search is limited to supported Chennai suburban routes");
+    err.code = "INVALID_ROUTE";
+    throw err;
+  }
+
   const key = `between:${f}:${t}`;
   const cached = getCached(key);
   if (cached) return cached;
@@ -136,7 +149,7 @@ export async function getTrainsBetween(from, to) {
     `https://erail.in/rail/getTrains.aspx?Station_From=${encodeURIComponent(f)}` +
     `&Station_To=${encodeURIComponent(t)}&DataSource=0&Language=0`;
   const raw = await fetchText(url);
-  const trains = parseTrainChunks(raw);
+  const trains = parseTrainChunks(raw).filter((train) => train.type === "Suburban");
   const result = {
     from: f,
     to: t,

@@ -1,12 +1,13 @@
 {
   "name": "india-train-status",
   "version": "1.0.0",
-  "description": "Indian Railways live train tracker with a web UI and documented REST API",
+  "description": "Chennai suburban EMU and MRTS live train tracker with a web UI and documented REST API",
   "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=18"

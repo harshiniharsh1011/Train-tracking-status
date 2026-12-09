@@ -1,4 +1,4 @@
-/* RailPulse — Indian Railways Live Tracker
+/* RailPulse — Chennai Suburban Train Tracker
  * Open-source MapLibre GL + OpenFreeMap tiles (no API key).
  * Anchors the train icon at its exact live reported location and glides smoothly on live updates.
  */
@@ -9,8 +9,8 @@ const esc = (s) =>
 const enc = encodeURIComponent;
 
 const PANEL_META = {
-  live: { title: "Live Train Status", sub: "Real-time Indian Railways running status" },
-  between: { title: "Trains Between Stations", sub: "Search direct trains & filter schedules" },
+  live: { title: "Chennai Suburban Status", sub: "Live local EMU and MRTS running status" },
+  between: { title: "Chennai Suburban Routes", sub: "Search supported local service corridors" },
   history: { title: "Search History", sub: "Re-open recent train and route lookups" },
   activity: { title: "Network Monitor", sub: "Live connected users & background worker" },
 };
@@ -57,8 +57,8 @@ function initMap() {
   map = new maplibregl.Map({
     container: "map",
     style: "https://tiles.openfreemap.org/styles/liberty",
-    center: [78.9629, 22.5937],
-    zoom: 4.3,
+    center: [80.27, 13.08],
+    zoom: 8,
     pitch: 42,
     bearing: -8,
     maxPitch: 70,
@@ -394,7 +394,7 @@ async function trackTrain(num) {
   if (!/^\d{4,5}$/.test(number)) {
     setTab("live");
     $("liveSummary").hidden = false;
-    $("liveSummary").innerHTML = `<div class="delay-text">Please enter a valid 4 or 5-digit Indian Railways train number.</div>`;
+    $("liveSummary").innerHTML = `<div class="delay-text">Please enter a valid 4 or 5-digit Chennai suburban train number.</div>`;
     return;
   }
   $("trainNo").value = number;
@@ -860,4 +860,4 @@ $("btnFit").addEventListener("click", () => {
 initMap();
 connectStream();
 loadStats();
-trackTrain("12951");
+trackTrain("40509");

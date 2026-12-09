@@ -1,9 +1,9 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "RailPulse — Indian Railways Live Tracker API",
+    "title": "RailPulse — Chennai Suburban Train API",
     "version": "1.0.0",
-    "description": "REST and Server-Sent Events (SSE) APIs for tracking Indian Railways live running status, train schedules, trains between stations, station autocomplete, search history, and live worker telemetry."
+    "description": "REST and Server-Sent Events (SSE) APIs for Chennai-area suburban EMU and MRTS train status, supported local routes, station autocomplete, search history, and live worker telemetry. National trains, non-Chennai routes, and Chennai Metro (CMRL) are not supported."
   },
   "servers": [
     {
@@ -12,8 +12,8 @@
     }
   ],
   "tags": [
-    { "name": "Trains", "description": "Live running status, train details, and between-station search" },
-    { "name": "Stations", "description": "Indian Railways station autocomplete and coordinates" },
+    { "name": "Trains", "description": "Chennai suburban EMU/MRTS running status, train details, and supported routes" },
+    { "name": "Stations", "description": "Chennai suburban station autocomplete and coordinates" },
     { "name": "History", "description": "Recent search history" },
     { "name": "System", "description": "Health, live worker telemetry, and SSE stream" }
   ],
@@ -30,7 +30,7 @@
               "application/json": {
                 "example": {
                   "ok": true,
-                  "message": "Indian Railways live train status API is running",
+                  "message": "Chennai suburban train status API is running",
                   "time": "2026-12-09T13:45:00.000Z"
                 }
               }
@@ -43,21 +43,21 @@
       "get": {
         "tags": ["Trains"],
         "summary": "Get live train running status",
-        "description": "Fetches live running status, exact reported live position (`livePosition`), delay, next stop, and station-by-station timeline with coordinates.",
+        "description": "Fetches live running status, reported live position (`livePosition`), delay, next stop, and station timeline for supported Chennai suburban trains. Other train numbers are rejected. The response `type` is `Suburban`.",
         "parameters": [
           {
             "name": "number",
             "in": "path",
             "required": true,
-            "description": "4 or 5-digit Indian Railways train number",
-            "schema": { "type": "string", "example": "12951" }
+            "description": "4 or 5-digit train number for a supported Chennai suburban service",
+            "schema": { "type": "string", "example": "40509" }
           },
           {
             "name": "from",
             "in": "query",
             "required": false,
             "description": "Optional boarding station code (auto-detected if omitted)",
-            "schema": { "type": "string", "example": "MMCT" }
+            "schema": { "type": "string", "example": "MSB" }
           },
           {
             "name": "fresh",
@@ -82,16 +82,16 @@
                 "example": {
                   "success": true,
                   "data": {
-                    "trainNumber": "12951",
-                    "trainName": "NDLS TEJAS RAJ",
-                    "type": "RAJDHANI",
+                    "trainNumber": "40509",
+                    "trainName": "MSB-CGL SUB LOCAL",
+                    "type": "Suburban",
                     "delayStatus": "On time",
                     "progressPercent": 25,
                     "livePosition": {
-                      "lat": 20.1852,
-                      "lng": 72.8493,
-                      "label": "Departed from BORDI ROAD(BRRD)",
-                      "stopIndex": 2,
+                      "lat": 13.0965,
+                      "lng": 80.2923,
+                      "label": "Departed from Chennai Beach(MSB)",
+                      "stopIndex": 0,
                       "isIntermediate": true
                     }
                   }
@@ -99,7 +99,7 @@
               }
             }
           },
-          "404": { "description": "Live status not available for this train number" },
+          "404": { "description": "Train number is not a supported Chennai suburban service or live status is unavailable" },
           "502": { "description": "Upstream railway data fetch failed" }
         }
       }
@@ -108,52 +108,88 @@
       "get": {
         "tags": ["Trains"],
         "summary": "Get train information",
-        "description": "Returns train name, origin/destination stations, timings, duration, running days, and train category.",
+        "description": "Returns details and schedule for a supported Chennai suburban train. National and other non-Chennai train numbers are not supported.",
         "parameters": [
           {
             "name": "number",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "example": "12951" }
+            "schema": { "type": "string", "example": "40509" }
           }
         ],
         "responses": {
-          "200": { "description": "Train info retrieved" },
-          "404": { "description": "Train not found" }
+          "200": {
+            "description": "Supported suburban train info retrieved. The response type is `Suburban`.",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": true,
+                  "data": {
+                    "number": "40509",
+                    "name": "MSB-CGL SUB LOCAL",
+                    "type": "Suburban"
+                  }
+                }
+              }
+            }
+          },
+          "404": { "description": "Train not found or not a supported Chennai suburban service" }
         }
       }
     },
     "/api/between": {
       "get": {
         "tags": ["Trains"],
-        "summary": "Find direct trains between two stations",
+        "summary": "Find suburban trains on a supported corridor",
+        "description": "Returns only Chennai suburban EMU/MRTS services for a supported local corridor. All returned train objects have type `Suburban`. Other routes return HTTP 400.",
         "parameters": [
           {
             "name": "from",
             "in": "query",
             "required": true,
-            "description": "Origin station code",
-            "schema": { "type": "string", "example": "NDLS" }
+            "description": "Supported Chennai suburban origin station code",
+            "schema": { "type": "string", "example": "MSB" }
           },
           {
             "name": "to",
             "in": "query",
             "required": true,
-            "description": "Destination station code",
-            "schema": { "type": "string", "example": "HWH" }
+            "description": "Supported Chennai suburban destination station code",
+            "schema": { "type": "string", "example": "CGL" }
           }
         ],
         "responses": {
-          "200": { "description": "List of direct trains between stations" },
-          "400": { "description": "Missing `from` or `to` query parameter" }
+          "200": {
+            "description": "List of direct trains between stations",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": true,
+                  "data": {
+                    "from": "MSB",
+                    "to": "CGL",
+                    "count": 1,
+                    "trains": [
+                      {
+                        "number": "40509",
+                        "name": "MSB-CGL SUB LOCAL",
+                        "type": "Suburban"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Missing query parameter or route is outside supported Chennai suburban corridors" }
         }
       }
     },
     "/api/stations": {
       "get": {
         "tags": ["Stations"],
-        "summary": "Search Indian Railways stations",
-        "description": "Autocomplete search by station code, name, or state.",
+        "summary": "Search Chennai suburban stations",
+        "description": "Autocomplete search limited to station codes and names in the supported Chennai suburban service area.",
         "parameters": [
           {
             "name": "q",

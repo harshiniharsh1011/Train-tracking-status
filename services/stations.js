@@ -1,7 +1,8 @@
 /**
- * Curated Indian Railways major stations with coordinates (lat, lng)
- * for autocomplete and live 3D map route plotting.
+ * Station coordinates for autocomplete and live 3D map route plotting.
  */
+import { CHENNAI_SUBURBAN_STATION_CODES } from "./suburban.js";
+
 export const STATIONS = [
   { code: "NDLS", name: "New Delhi", state: "Delhi", lat: 28.6429, lng: 77.2191 },
   { code: "DLI", name: "Old Delhi", state: "Delhi", lat: 28.6619, lng: 77.2280 },
@@ -31,9 +32,14 @@ export const STATIONS = [
   { code: "NJP", name: "New Jalpaiguri", state: "West Bengal", lat: 26.6848, lng: 88.4424 },
   { code: "KGP", name: "Kharagpur Jn", state: "West Bengal", lat: 22.3396, lng: 87.3250 },
   { code: "MAS", name: "MGR Chennai Central", state: "Tamil Nadu", lat: 13.0827, lng: 80.2757 },
+  { code: "MASS", name: "Chennai Central Suburban", state: "Tamil Nadu", lat: 13.0827, lng: 80.2757 },
   { code: "MS", name: "Chennai Egmore", state: "Tamil Nadu", lat: 13.0782, lng: 80.2614 },
+  { code: "MSB", name: "Chennai Beach", state: "Tamil Nadu", lat: 13.0965, lng: 80.2923 },
   { code: "TBM", name: "Tambaram", state: "Tamil Nadu", lat: 12.9258, lng: 80.1180 },
+  { code: "CGL", name: "Chengalpattu Jn", state: "Tamil Nadu", lat: 12.6930, lng: 79.9770 },
   { code: "AJJ", name: "Arakkonam Jn", state: "Tamil Nadu", lat: 13.0837, lng: 79.6697 },
+  { code: "TRT", name: "Tiruttani", state: "Tamil Nadu", lat: 13.1830, lng: 79.6160 },
+  { code: "VLCY", name: "Velachery", state: "Tamil Nadu", lat: 12.9750, lng: 80.2200 },
   { code: "KPD", name: "Katpadi Jn", state: "Tamil Nadu", lat: 12.9718, lng: 79.1380 },
   { code: "SA", name: "Salem Jn", state: "Tamil Nadu", lat: 11.6708, lng: 78.1135 },
   { code: "ED", name: "Erode Jn", state: "Tamil Nadu", lat: 11.3283, lng: 77.7263 },
@@ -127,6 +133,10 @@ for (const s of STATIONS) {
   if (key && !byNormalizedName.has(key)) byNormalizedName.set(key, s);
 }
 
+const suburbanStations = STATIONS.filter((station) =>
+  CHENNAI_SUBURBAN_STATION_CODES.has(station.code)
+);
+
 export function findStationCoords(nameOrCode) {
   if (!nameOrCode) return null;
   const raw = String(nameOrCode).trim().toUpperCase();
@@ -144,9 +154,9 @@ export function findStationCoords(nameOrCode) {
 
 export function searchStations(query, limit = 12) {
   const q = String(query || "").trim().toLowerCase();
-  if (!q) return STATIONS.slice(0, limit);
+  if (!q) return suburbanStations.slice(0, limit);
   const scored = [];
-  for (const s of STATIONS) {
+  for (const s of suburbanStations) {
     const code = s.code.toLowerCase();
     const name = s.name.toLowerCase();
     const state = s.state.toLowerCase();

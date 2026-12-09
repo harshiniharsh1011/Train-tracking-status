@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>RailPulse — Indian Railways Live Tracker</title>
+    <title>RailPulse — Chennai Suburban Train Tracker</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -81,7 +81,7 @@
         <div class="sidebar-head">
           <div>
             <h1 class="app-title" id="panelTitle">Live Train Status</h1>
-            <p class="app-sub" id="panelSub">Indian Railways real-time running status</p>
+            <p class="app-sub" id="panelSub">Chennai suburban EMU & MRTS services</p>
             <a class="docs-link" href="/api-docs" target="_blank" rel="noopener">API documentation</a>
           </div>
         </div>
@@ -99,7 +99,7 @@
                   id="trainNo"
                   inputmode="numeric"
                   maxlength="5"
-                  placeholder="Enter 5-digit train number"
+                  placeholder="Enter 4 or 5-digit train number"
                   required
                 />
               </div>
@@ -107,11 +107,10 @@
             </form>
 
             <div class="quick-row">
-              <span class="quick-label">Popular:</span>
-              <button type="button" class="pill-btn" data-quick="12951">12951</button>
-              <button type="button" class="pill-btn" data-quick="12301">12301</button>
-              <button type="button" class="pill-btn" data-quick="12615">12615</button>
-              <button type="button" class="pill-btn" data-quick="12622">12622</button>
+              <span class="quick-label">Local services:</span>
+              <button type="button" class="pill-btn" data-quick="40509">40509</button>
+              <button type="button" class="pill-btn" data-quick="43503">43503</button>
+              <button type="button" class="pill-btn" data-quick="41501">41501</button>
             </div>
 
             <div id="liveSummary" class="summary-card" hidden></div>
@@ -137,7 +136,7 @@
               <div class="route-inputs">
                 <div class="field">
                   <label for="fromStn">From station</label>
-                  <input id="fromStn" list="stationList" placeholder="e.g. NDLS or New Delhi" autocomplete="off" required />
+                  <input id="fromStn" list="stationList" placeholder="e.g. MSB, MAS or MS" autocomplete="off" required />
                 </div>
                 <button type="button" id="swapStn" class="swap-btn" title="Swap stations">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -148,7 +147,7 @@
                 </button>
                 <div class="field">
                   <label for="toStn">To station</label>
-                  <input id="toStn" list="stationList" placeholder="e.g. HWH or Howrah" autocomplete="off" required />
+                  <input id="toStn" list="stationList" placeholder="e.g. CGL, AJJ, TRT or VLCY" autocomplete="off" required />
                 </div>
               </div>
               <button type="submit" class="btn-primary full">Find Trains</button>
@@ -249,6 +248,6 @@
       </main>
     </div>
 
-    <script src="/app.js?v=6"></script>
+    <script src="/app.js?v=7"></script>
   </body>
 </html>

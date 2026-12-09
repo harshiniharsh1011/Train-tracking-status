@@ -50,7 +50,7 @@ function asyncHandler(fn) {
 app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
-    message: "Indian Railways live train status API is running",
+    message: "Chennai suburban train status API is running",
     stats: getStats(),
     time: new Date().toISOString(),
   });
@@ -72,13 +72,14 @@ app.get("/api/stations", (req, res) => {
   res.json({ success: true, count: results.length, data: results });
 });
 
-/** Live running status for any Indian Railways train */
+/** Live running status for a supported Chennai suburban train */
 app.get(
   "/api/live/:number",
   asyncHandler(async (req, res) => {
     const num = String(req.params.number).trim();
     const fresh = req.query.fresh === "1" || req.query.fresh === "true";
     const silent = req.query.silent === "1";
+    await getTrainByNumber(num);
     const data = await getLiveStatus(num, req.query.from, { fresh });
     if (!silent) {
       noteActivity({ kind: "live", query: num, title: data.trainName || num });
@@ -93,7 +94,7 @@ app.get(
   })
 );
 
-/** Train info & schedule summary */
+/** Chennai suburban train info & schedule summary */
 app.get(
   "/api/train/:number",
   asyncHandler(async (req, res) => {
@@ -102,7 +103,7 @@ app.get(
   })
 );
 
-/** Direct trains between two Indian Railways station codes */
+/** Suburban trains on supported Chennai station corridors */
 app.get(
   "/api/between",
   asyncHandler(async (req, res) => {
@@ -110,7 +111,7 @@ app.get(
     if (!from || !to) {
       return res.status(400).json({
         success: false,
-        error: "Query params required: from and to (station codes like NDLS, HWH, MAS, SBC)",
+        error: "Query params required: from and to (supported Chennai suburban station codes like MSB, CGL, MAS, AJJ, TRT, VLCY)",
       });
     }
     const data = await getTrainsBetween(String(from), String(to));
@@ -145,7 +146,7 @@ app.delete(
 
 app.use((err, _req, res, _next) => {
   console.error(err.message);
-  const status = err.code === "NOT_FOUND" ? 404 : 502;
+  const status = err.code === "NOT_FOUND" ? 404 : err.code === "INVALID_ROUTE" ? 400 : 502;
   res.status(status).json({
     success: false,
     error: err.message || "Failed to fetch train data",
@@ -158,8 +159,8 @@ startBackgroundWorker(() => {
 });
 
 app.listen(PORT, () => {
-  console.log(`Indian Railways Live Tracker: http://localhost:${PORT}`);
-  console.log(`Live status:  http://localhost:${PORT}/api/live/12951`);
-  console.log(`Between:      http://localhost:${PORT}/api/between?from=NDLS&to=HWH`);
+  console.log(`Chennai Suburban Train Tracker: http://localhost:${PORT}`);
+  console.log(`Live status:  http://localhost:${PORT}/api/live/40509`);
+  console.log(`Between:      http://localhost:${PORT}/api/between?from=MSB&to=CGL`);
   console.log(`Live stream:  http://localhost:${PORT}/api/stream`);
 });
