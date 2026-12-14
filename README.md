@@ -56,17 +56,17 @@ For useful screenshots, run the app using [Local Setup](#9-installation-and-loca
 
 ## 3. Live Project
 
-No hosted deployment URL or deployment configuration is present in the repository. Local URLs below become available after starting the server.
+The application is deployed on Render. The hosted resources below are available from the live deployment; local URLs become available after starting the server.
 
 | Resource | Link |
 |---|---|
-| Live Application | No public deployment URL verified |
-| Backend API | No public API URL verified; local base: `http://localhost:3000/api` |
-| Swagger Documentation | [Local Swagger UI](http://localhost:3000/api-docs) |
-| OpenAPI Specification | [`docs/openapi.json`](docs/openapi.json); locally served at [`/openapi.json`](http://localhost:3000/openapi.json) |
-| Health Check | [`/api/health`](http://localhost:3000/api/health) |
+| Live Application | [Train Tracking Status](https://train-tracking-status.onrender.com/) |
+| Backend API | [API base](https://train-tracking-status.onrender.com/api) |
+| Swagger Documentation | [Swagger UI](https://train-tracking-status.onrender.com/api-docs) |
+| OpenAPI Specification | [`docs/openapi.json`](docs/openapi.json); [hosted JSON](https://train-tracking-status.onrender.com/openapi.json) |
+| Health Check | [API health](https://train-tracking-status.onrender.com/api/health) |
 
-The local links require the application to be running on port `3000`.
+The local links elsewhere in this README require the application to be running on port `3000`.
 
 ## 4. Project Features
 
@@ -558,7 +558,7 @@ npm start
 
 ## 11. Deployment
 
-No hosted deployment, hosting platform configuration, container, or CI/CD workflow is verified in this repository. There is no separate frontend build: a single Node.js process serves both `public/` and the API.
+The application is publicly available at [train-tracking-status.onrender.com](https://train-tracking-status.onrender.com/). Hosting configuration, container definitions, and CI/CD workflows are not included in this repository. There is no separate frontend build: a single Node.js process serves both `public/` and the API.
 
 For a Node-capable host, the repository's runtime entry point is `npm start`. Configure the host to provide a port through `PORT`; the server binds to that value or `3000` by default. `WORKER_INTERVAL_MS` optionally adjusts the process heartbeat interval.
 
@@ -568,7 +568,7 @@ For a Node-capable host, the repository's runtime entry point is `npm start`. Co
 - The app uses process-local caches, history, worker counts, and SSE client state. These reset on restart and are not shared across multiple instances.
 - A reverse proxy must support long-lived SSE responses. The server sets SSE headers including `X-Accel-Buffering: no`, but proxy behavior still needs deployment-specific verification.
 - CORS is currently enabled broadly. Review origin policy and operational protections before exposing a production API.
-- No production deployment URL, environment secrets, persistent database, or external monitoring setup is documented here.
+- Deployment-specific environment secrets, a persistent database, and external monitoring setup are not documented here.
 
 ## 12. Data Sources and Tracking Accuracy
 
