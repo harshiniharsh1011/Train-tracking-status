@@ -589,8 +589,62 @@ $("autoRefresh").addEventListener("change", scheduleRefresh);
 
 /* ---------------- BETWEEN tab ---------------- */
 let stationTimer = null;
+let fareTimer = null;
+let fareRequestId = 0;
+
+function renderRouteFare(fare, status = "") {
+  const container = $("routeFare");
+  if (!fare && !status) {
+    container.hidden = true;
+    container.innerHTML = "";
+    return;
+  }
+
+  container.hidden = false;
+  if (status) {
+    container.innerHTML = `<div class="fare-heading"><span class="fare-icon">₹</span><div><strong>Journey fare</strong><small>${esc(status)}</small></div></div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="fare-heading">
+      <span class="fare-icon">₹</span>
+      <div><strong>Estimated one-way fare</strong><small>${esc(fare.from)} → ${esc(fare.to)} · ${esc(fare.distanceKm)} km</small></div>
+    </div>
+    <div class="fare-options">
+      ${fare.classes.map((item) => `
+        <div class="fare-option">
+          <span>${esc(item.name)}</span>
+          <strong>₹${esc(item.price)}</strong>
+        </div>`).join("")}
+    </div>
+    <p class="fare-disclaimer">${esc(fare.note || "Fare estimate; confirm with the railway before travel.")}</p>`;
+}
+
+function updateRouteFare() {
+  clearTimeout(fareTimer);
+  const from = $("fromStn").value.trim().toUpperCase();
+  const to = $("toStn").value.trim().toUpperCase();
+  const requestId = ++fareRequestId;
+  if (!from || !to || from === to) {
+    renderRouteFare(null);
+    return;
+  }
+
+  renderRouteFare(null, "Updating for your selected stations…");
+  fareTimer = setTimeout(async () => {
+    try {
+      const { data } = await api(`/api/fare?from=${enc(from)}&to=${enc(to)}`);
+      if (requestId === fareRequestId) renderRouteFare(data);
+    } catch (err) {
+      if (requestId === fareRequestId) renderRouteFare(null, err.message);
+    }
+  }, 220);
+}
+
 function wireStationInput(id) {
   $(id).addEventListener("input", () => {
+    updateRouteFare();
     clearTimeout(stationTimer);
     stationTimer = setTimeout(async () => {
       try {
@@ -611,6 +665,7 @@ $("swapStn").addEventListener("click", () => {
   const a = $("fromStn").value;
   $("fromStn").value = $("toStn").value;
   $("toStn").value = a;
+  updateRouteFare();
 });
 
 $("betweenForm").addEventListener("submit", async (e) => {
@@ -622,6 +677,7 @@ $("betweenForm").addEventListener("submit", async (e) => {
   try {
     const { data } = await api(`/api/between?from=${enc(from)}&to=${enc(to)}`);
     betweenData = data;
+    renderRouteFare(data.fare);
     fillTypeFilter(data.trains);
     renderBetween();
     drawBetween(data);
@@ -653,7 +709,12 @@ function renderBetween() {
   let list = source.filter(
     (t) => (!type || t.type === type) && (!day || (t.runsOn || []).includes(day))
   );
-  if (sort === "dep") list.sort((a, b) => toMinutes(a.departure) - toMinutes(b.departure));
+  if (sort === "dep") {
+    list.sort((a, b) =>
+      (a.departureInMinutes ?? toMinutes(a.departure)) -
+      (b.departureInMinutes ?? toMinutes(b.departure))
+    );
+  }
   if (sort === "dur") list.sort((a, b) => toMinutes(a.duration) - toMinutes(b.duration));
   if (sort === "num") list.sort((a, b) => Number(a.number) - Number(b.number));
 
@@ -662,27 +723,27 @@ function renderBetween() {
     : "";
   $("betweenMeta").textContent = `Showing ${list.length} of ${betweenData.count} trains (${betweenData.from} → ${betweenData.to})${windowText}`;
 
+  const nextTrainNumber = (betweenData.next12Hours || [])[0]?.number;
   $("betweenList").innerHTML =
     list
-      .map(
-        (t) => `
-      <div class="item-card clickable" data-num="${esc(t.number)}">
+      .map((t, index) => {
+        const isNextTrain = t.number === nextTrainNumber;
+        return `
+      <div class="item-card clickable ${isNextTrain ? "next-train" : ""}" data-num="${esc(t.number)}" style="--card-index:${index}">
         <div class="item-head">
           <div class="item-title"><span class="train-code">${esc(t.number)}</span>${esc(t.name)}</div>
-          <span class="track-link">Track →</span>
+          <div class="item-actions">
+            ${isNextTrain ? '<span class="next-train-badge"><span></span>Next train</span>' : ""}
+            <span class="track-link">Track →</span>
+          </div>
         </div>
         <div class="item-meta">${esc(t.from.code)} ${esc(t.departure)} → ${esc(t.to.code)} ${esc(t.arrival)} · ${esc(t.duration)} hrs</div>
-        <div class="fare-row">
-          <span class="fare-chip">Second Class <strong>₹${esc(betweenData.fare?.adultSingleJourney?.secondClass ?? 0)}</strong></span>
-          <span class="fare-chip">First Class <strong>₹${esc(betweenData.fare?.adultSingleJourney?.firstClass ?? 0)}</strong></span>
-          <span class="fare-distance">${esc(betweenData.fare?.distanceKm ?? 0)} km</span>
-        </div>
         <div class="days-row">
           <span class="day-chip type">${esc(t.type)}</span>
           ${(t.runsOn || []).map((d) => `<span class="day-chip">${esc(d)}</span>`).join("")}
         </div>
-      </div>`
-      )
+      </div>`;
+      })
       .join("") || `<p class="meta-line">No trains match the selected filters.</p>`;
 
   document.querySelectorAll("#betweenList .item-card").forEach((el) =>

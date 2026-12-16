@@ -107,3 +107,17 @@ test("route schedules are filtered to the next 12 hours", () => {
   assert.equal(result.window.hours, 12);
   assert.equal(result.window.timezone, "Asia/Kolkata");
 });
+
+test("upcoming schedule window excludes departures already reached and handles midnight run days", () => {
+  const now = new Date("2026-12-16T23:59:30+05:30");
+  const result = getNext12HoursTrains([
+    { number: "201", departure: "23:59", runsOn: ["Wed"] },
+    { number: "202", departure: "00:10", runsOn: ["Thu"] },
+    { number: "203", departure: "11:59", runsOn: ["Thu"] },
+    { number: "204", departure: "12:00", runsOn: ["Thu"] },
+  ], now);
+
+  assert.deepEqual(result.trains.map((train) => train.number), ["202", "203"]);
+  assert.ok(result.trains[0].departureInMinutes > 10);
+  assert.ok(result.trains[0].departureInMinutes < 11);
+});

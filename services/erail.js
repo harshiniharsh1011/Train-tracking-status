@@ -120,6 +120,7 @@ function getIndiaTimeParts(now) {
     weekday: "short",
     hour: "2-digit",
     minute: "2-digit",
+    second: "2-digit",
     hourCycle: "h23",
   }).formatToParts(now);
   const value = (type) => parts.find((part) => part.type === type)?.value || "";
@@ -127,6 +128,7 @@ function getIndiaTimeParts(now) {
     weekday: value("weekday"),
     hour: Number(value("hour")),
     minute: Number(value("minute")),
+    second: Number(value("second")),
   };
 }
 
@@ -138,7 +140,7 @@ function departureMinutes(departure) {
 
 export function getNext12HoursTrains(trains, now = new Date()) {
   const india = getIndiaTimeParts(now);
-  const currentMinutes = india.hour * 60 + india.minute;
+  const currentSeconds = india.hour * 3600 + india.minute * 60 + india.second;
   const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const currentDayIndex = days.indexOf(india.weekday);
   const matches = [];
@@ -146,11 +148,11 @@ export function getNext12HoursTrains(trains, now = new Date()) {
   for (const train of trains || []) {
     const departure = departureMinutes(train.departure);
     if (departure === null) continue;
-    let minutesFromNow = departure - currentMinutes;
-    if (minutesFromNow < 0) minutesFromNow += 24 * 60;
-    if (minutesFromNow > 12 * 60) continue;
+    let secondsFromNow = departure * 60 - currentSeconds;
+    if (secondsFromNow <= 0) secondsFromNow += 24 * 60 * 60;
+    if (secondsFromNow > 12 * 60 * 60) continue;
 
-    const dayOffset = Math.floor((currentMinutes + minutesFromNow) / (24 * 60));
+    const dayOffset = Math.floor((currentSeconds + secondsFromNow) / (24 * 60 * 60));
     const candidateDay = currentDayIndex >= 0
       ? days[(currentDayIndex + dayOffset) % 7]
       : null;
@@ -159,7 +161,7 @@ export function getNext12HoursTrains(trains, now = new Date()) {
       (train.runsOn || []).length > 0 &&
       !(train.runsOn || []).includes(candidateDay)
     ) continue;
-    matches.push({ ...train, departureInMinutes: minutesFromNow });
+    matches.push({ ...train, departureInMinutes: secondsFromNow / 60 });
   }
 
   matches.sort((a, b) => a.departureInMinutes - b.departureInMinutes);
@@ -214,7 +216,14 @@ export async function getTrainsBetween(from, to) {
   const now = new Date();
   const key = `between:${f}:${t}:${Math.floor(now.getTime() / (5 * 60 * 1000))}`;
   const cached = getCached(key);
-  if (cached) return cached;
+  if (cached) {
+    const next12Hours = getNext12HoursTrains(cached.trains, now);
+    return {
+      ...cached,
+      next12Hours: next12Hours.trains,
+      next12Window: next12Hours.window,
+    };
+  }
 
   const url =
     `https://erail.in/rail/getTrains.aspx?Station_From=${encodeURIComponent(f)}` +

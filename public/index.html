@@ -11,7 +11,7 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
-    <link rel="stylesheet" href="/style.css?v=6" />
+    <link rel="stylesheet" href="/style.css?v=7" />
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   </head>
   <body>
@@ -154,6 +154,8 @@
             </form>
             <datalist id="stationList"></datalist>
 
+            <section id="routeFare" class="route-fare" aria-live="polite" hidden></section>
+
             <div class="filter-bar">
               <select id="fType" aria-label="Filter by train type">
                 <option value="">All types</option>
@@ -252,6 +254,6 @@
       </main>
     </div>
 
-    <script src="/app.js?v=7"></script>
+    <script src="/app.js?v=8"></script>
   </body>
 </html>
