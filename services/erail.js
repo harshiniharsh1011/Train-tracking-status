@@ -7,6 +7,7 @@ import {
   isSupportedChennaiSuburbanSearch,
   normalizeChennaiSuburbanType,
 } from "./suburban.js";
+import { getSuburbanJourneyFare } from "./fare.js";
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
@@ -113,6 +114,75 @@ function decodeRunsOn(mask) {
   return days.filter((_, i) => mask[i] === "1");
 }
 
+function getIndiaTimeParts(now) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    weekday: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const value = (type) => parts.find((part) => part.type === type)?.value || "";
+  return {
+    weekday: value("weekday"),
+    hour: Number(value("hour")),
+    minute: Number(value("minute")),
+  };
+}
+
+function departureMinutes(departure) {
+  const match = String(departure || "").match(/^(\d{1,2})[:.](\d{2})$/);
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+export function getNext12HoursTrains(trains, now = new Date()) {
+  const india = getIndiaTimeParts(now);
+  const currentMinutes = india.hour * 60 + india.minute;
+  const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const currentDayIndex = days.indexOf(india.weekday);
+  const matches = [];
+
+  for (const train of trains || []) {
+    const departure = departureMinutes(train.departure);
+    if (departure === null) continue;
+    let minutesFromNow = departure - currentMinutes;
+    if (minutesFromNow < 0) minutesFromNow += 24 * 60;
+    if (minutesFromNow > 12 * 60) continue;
+
+    const dayOffset = Math.floor((currentMinutes + minutesFromNow) / (24 * 60));
+    const candidateDay = currentDayIndex >= 0
+      ? days[(currentDayIndex + dayOffset) % 7]
+      : null;
+    if (
+      candidateDay &&
+      (train.runsOn || []).length > 0 &&
+      !(train.runsOn || []).includes(candidateDay)
+    ) continue;
+    matches.push({ ...train, departureInMinutes: minutesFromNow });
+  }
+
+  matches.sort((a, b) => a.departureInMinutes - b.departureInMinutes);
+  const start = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(now);
+  const endDate = new Date(now.getTime() + 12 * 60 * 60 * 1000);
+  const end = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Kolkata",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(endDate);
+
+  return {
+    trains: matches,
+    window: { start, end, timezone: "Asia/Kolkata", hours: 12 },
+  };
+}
+
 export async function getTrainByNumber(trainNumber) {
   const key = `train:${trainNumber}`;
   const cached = getCached(key);
@@ -141,7 +211,8 @@ export async function getTrainsBetween(from, to) {
     throw err;
   }
 
-  const key = `between:${f}:${t}`;
+  const now = new Date();
+  const key = `between:${f}:${t}:${Math.floor(now.getTime() / (5 * 60 * 1000))}`;
   const cached = getCached(key);
   if (cached) return cached;
 
@@ -150,13 +221,18 @@ export async function getTrainsBetween(from, to) {
     `&Station_To=${encodeURIComponent(t)}&DataSource=0&Language=0`;
   const raw = await fetchText(url);
   const trains = parseTrainChunks(raw).filter((train) => train.type === "Suburban");
+  const fare = getSuburbanJourneyFare(f, t);
+  const next12Hours = getNext12HoursTrains(trains, now);
   const result = {
     from: f,
     to: t,
     fromGeo: findStationCoords(f),
     toGeo: findStationCoords(t),
+    fare,
     count: trains.length,
     trains,
+    next12Hours: next12Hours.trains,
+    next12Window: next12Hours.window,
     sourceUrl: url,
   };
   setCached(key, result, 5 * 60 * 1000);

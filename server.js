@@ -22,6 +22,7 @@ import {
   noteActivity,
   startBackgroundWorker,
 } from "./services/workers.js";
+import { getSuburbanJourneyFare } from "./services/fare.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
@@ -70,6 +71,12 @@ app.get("/api/stats", (_req, res) => {
 app.get("/api/stations", (req, res) => {
   const results = searchStations(req.query.q || "", Number(req.query.limit) || 12);
   res.json({ success: true, count: results.length, data: results });
+});
+
+/** Fare estimate for an adult one-way Chennai suburban journey */
+app.get("/api/fare", (req, res) => {
+  const fare = getSuburbanJourneyFare(req.query.from, req.query.to);
+  res.json({ success: true, data: fare });
 });
 
 /** Live running status for a supported Chennai suburban train */

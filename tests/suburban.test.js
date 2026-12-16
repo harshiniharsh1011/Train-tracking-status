@@ -6,6 +6,8 @@ import {
   CHENNAI_SUBURBAN_ROUTES,
   normalizeChennaiSuburbanType,
 } from "../services/suburban.js";
+import { getSuburbanJourneyFare } from "../services/fare.js";
+import { getNext12HoursTrains } from "../services/erail.js";
 
 function trainChunk(number, fromCode, toCode, rawType) {
   const fields = Array(40).fill("");
@@ -67,6 +69,8 @@ test("route search returns only suburban trains and rejects unsupported corridor
   assert.equal(result.count, 1);
   assert.equal(result.trains[0].number, "99003");
   assert.equal(result.trains[0].type, "Suburban");
+  assert.equal(result.fare.currency, "INR");
+  assert.ok(result.fare.adultSingleJourney.secondClass >= 5);
   await assert.rejects(getTrainsBetween("NDLS", "HWH"), { code: "INVALID_ROUTE" });
 });
 
@@ -74,4 +78,32 @@ test("station autocomplete is limited to the Chennai suburban service area", () 
   assert.ok(searchStations("MSB").some((station) => station.code === "MSB"));
   assert.ok(searchStations("Avadi").some((station) => station.code === "AVD"));
   assert.deepEqual(searchStations("New Delhi"), []);
+});
+
+test("fare is calculated from the selected journey stations", () => {
+  const nearby = getSuburbanJourneyFare("MSB", "VLCY");
+  const longDistance = getSuburbanJourneyFare("MSB", "CGL");
+
+  assert.equal(nearby.from, "MSB");
+  assert.equal(nearby.to, "VLCY");
+  assert.ok(nearby.distanceKm > 0);
+  assert.ok(nearby.adultSingleJourney.secondClass >= 5);
+  assert.ok(longDistance.distanceKm > nearby.distanceKm);
+  assert.ok(longDistance.adultSingleJourney.secondClass >= nearby.adultSingleJourney.secondClass);
+  assert.equal(longDistance.currency, "INR");
+  assert.throws(() => getSuburbanJourneyFare("NDLS", "HWH"), { code: "INVALID_ROUTE" });
+});
+
+test("route schedules are filtered to the next 12 hours", () => {
+  const now = new Date("2026-12-16T10:30:00+05:30");
+  const result = getNext12HoursTrains([
+    { number: "100", departure: "10:45", runsOn: ["Wed"] },
+    { number: "101", departure: "22:30", runsOn: ["Wed"] },
+    { number: "102", departure: "23:30", runsOn: ["Wed"] },
+    { number: "103", departure: "09:00", runsOn: ["Wed"] },
+  ], now);
+
+  assert.deepEqual(result.trains.map((train) => train.number), ["100", "101"]);
+  assert.equal(result.window.hours, 12);
+  assert.equal(result.window.timezone, "Asia/Kolkata");
 });

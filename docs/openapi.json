@@ -169,6 +169,13 @@
                     "from": "MSB",
                     "to": "CGL",
                     "count": 1,
+                    "next12Hours": [],
+                    "next12Window": {
+                      "start": "10:30",
+                      "end": "22:30",
+                      "timezone": "Asia/Kolkata",
+                      "hours": 12
+                    },
                     "trains": [
                       {
                         "number": "40509",
@@ -182,6 +189,49 @@
             }
           },
           "400": { "description": "Missing query parameter or a station is outside the Chennai suburban service area" }
+        }
+      }
+    },
+    "/api/fare": {
+      "get": {
+        "tags": ["Fares"],
+        "summary": "Calculate a Chennai suburban journey fare",
+        "description": "Returns an adult one-way fare estimate for a station pair in the supported Chennai suburban service area.",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "Origin Chennai suburban station code",
+            "schema": { "type": "string", "example": "MSB" }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "Destination Chennai suburban station code",
+            "schema": { "type": "string", "example": "CGL" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fare estimate and journey distance",
+            "content": {
+              "application/json": {
+                "example": {
+                  "success": true,
+                  "data": {
+                    "from": "MSB",
+                    "to": "CGL",
+                    "currency": "INR",
+                    "distanceKm": 58,
+                    "adultSingleJourney": { "secondClass": 30, "firstClass": 75 }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Missing stations or stations outside the Chennai suburban area" }
         }
       }
     },

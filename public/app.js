@@ -640,7 +640,7 @@ function fillTypeFilter(trains) {
   if (types.includes(prev)) sel.value = prev;
 }
 
-["fType", "fDay", "fSort"].forEach((id) => $(id).addEventListener("change", renderBetween));
+["fType", "fDay", "fSort", "next12Only"].forEach((id) => $(id).addEventListener("change", renderBetween));
 
 function renderBetween() {
   if (!betweenData) return;
@@ -648,14 +648,19 @@ function renderBetween() {
   const day = $("fDay").value;
   const sort = $("fSort").value;
 
-  let list = betweenData.trains.filter(
+  const next12Only = $("next12Only").checked;
+  const source = next12Only ? (betweenData.next12Hours || []) : betweenData.trains;
+  let list = source.filter(
     (t) => (!type || t.type === type) && (!day || (t.runsOn || []).includes(day))
   );
   if (sort === "dep") list.sort((a, b) => toMinutes(a.departure) - toMinutes(b.departure));
   if (sort === "dur") list.sort((a, b) => toMinutes(a.duration) - toMinutes(b.duration));
   if (sort === "num") list.sort((a, b) => Number(a.number) - Number(b.number));
 
-  $("betweenMeta").textContent = `Showing ${list.length} of ${betweenData.count} trains (${betweenData.from} → ${betweenData.to})`;
+  const windowText = next12Only && betweenData.next12Window
+    ? ` · Next 12h: ${betweenData.next12Window.start}–${betweenData.next12Window.end}`
+    : "";
+  $("betweenMeta").textContent = `Showing ${list.length} of ${betweenData.count} trains (${betweenData.from} → ${betweenData.to})${windowText}`;
 
   $("betweenList").innerHTML =
     list
@@ -667,6 +672,11 @@ function renderBetween() {
           <span class="track-link">Track →</span>
         </div>
         <div class="item-meta">${esc(t.from.code)} ${esc(t.departure)} → ${esc(t.to.code)} ${esc(t.arrival)} · ${esc(t.duration)} hrs</div>
+        <div class="fare-row">
+          <span class="fare-chip">Second Class <strong>₹${esc(betweenData.fare?.adultSingleJourney?.secondClass ?? 0)}</strong></span>
+          <span class="fare-chip">First Class <strong>₹${esc(betweenData.fare?.adultSingleJourney?.firstClass ?? 0)}</strong></span>
+          <span class="fare-distance">${esc(betweenData.fare?.distanceKm ?? 0)} km</span>
+        </div>
         <div class="days-row">
           <span class="day-chip type">${esc(t.type)}</span>
           ${(t.runsOn || []).map((d) => `<span class="day-chip">${esc(d)}</span>`).join("")}
